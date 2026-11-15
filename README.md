@@ -40,7 +40,9 @@ ash -c "$(curl -fsSL https://raw.githubusercontent.com/gWasik/lxc/refs/heads/mai
 
 ### exec on my VDS/PVE
 ```
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/setup-backup.sh)"
+mkdir -p /opt/setup-backup && cd /opt/setup-backup && wget https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/setup-backup.sh && chmod +x setup-backup.sh
+sed -i 's/TOKEN_FORGEJO_FOR_REPLACE/TOKEN_FORGEJO_FOR_REPLACE/' /opt/setup-backup/setup-backup.sh
+
 bash -c "$(wget -qLO - https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/update-server.sh)"
 ```
 
