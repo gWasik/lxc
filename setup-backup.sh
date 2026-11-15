@@ -2,7 +2,7 @@
 set -e
 
 # === НАСТРОЙКИ (ЗАПОЛНИТЕ ПЕРЕД ЗАПУСКОМ) ===
-FORGEJO_URL="https://forgejo.lan.wasik.ru"   # Адрес веб-интерфейса Forgejo (без слэша в конце)
+FORGEJO_URL="http://forgejo.lan:3000"   # Адрес веб-интерфейса Forgejo (без слэша в конце)
 FORGEJO_HOST="forgejo.lan"              # IP или домен Forgejo для SSH
 FORGEJO_SSH_PORT="22"                   # SSH-порт Forgejo
 FORGEJO_USER="awasik"                  # Ваш логин в Forgejo
@@ -11,9 +11,9 @@ FORGEJO_TOKEN="60827f340ea72d3432dac649e081b50b9212bcd5"             # Токе�
 
 SERVER_NAME=$(hostname -s)
 HOME_ETC="etc"
-REPO_ETC="${SERVER_NAME}-etc"
+REPO_ETC="${SERVER_NAME}"
 HOME_OPT="opt"
-REPO_OPT="${SERVER_NAME}-opt"
+REPO_OPT="${SERVER_NAME}"
 
 echo "1. Установка зависимостей..."
 apt-get update -qq
