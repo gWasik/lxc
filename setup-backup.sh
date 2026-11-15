@@ -1,0 +1,117 @@
+#!/bin/bash
+set -e
+
+# === НАСТРОЙКИ (ЗАПОЛНИТЕ ПЕРЕД ЗАПУСКОМ) ===
+FORGEJO_URL="https://forgejo.lan.wasik.ru"   # Адрес веб-интерфейса Forgejo (без слэша в конце)
+FORGEJO_HOST="forgejo.lan"              # IP или домен Forgejo для SSH
+FORGEJO_SSH_PORT="22"                   # SSH-порт Forgejo
+FORGEJO_USER="awasik"                  # Ваш логин в Forgejo
+FORGEJO_TOKEN="u:1:dccfbc09-87ce-40aa-bebe-d8252b8e4b18"             # Токен, созданный на Шаге 1
+# ============================================
+
+SERVER_NAME=$(hostname -s)
+REPO_ETC="etc/${SERVER_NAME}"
+REPO_OPT="opt/${SERVER_NAME}"
+
+echo "1. Установка зависимостей..."
+apt-get update -qq
+apt-get install -y -qq git etckeeper curl
+
+echo "2. Настройка SSH-ключа и конфига..."
+mkdir -p /root/.ssh
+chmod 700 /root/.ssh
+
+if [ ! -f /root/.ssh/forgejo_key ]; then
+    ssh-keygen -t ed25519 -f /root/.ssh/forgejo_key -N "" -q
+fi
+
+if ! grep -q "Host forgejo-home" /root/.ssh/config 2>/dev/null; then
+    cat << EOF >> /root/.ssh/config
+Host forgejo-home
+    HostName ${FORGEJO_HOST}
+    Port ${FORGEJO_SSH_PORT}
+    User git
+    IdentityFile /root/.ssh/forgejo_key
+    StrictHostKeyChecking accept-new
+EOF
+    chmod 600 /root/.ssh/config
+fi
+
+echo "3. Отправка публичного SSH-ключа в Forgejo через API..."
+PUB_KEY=$(cat /root/.ssh/forgejo_key.pub)
+curl -s -X POST "${FORGEJO_URL}/api/v1/user/keys" \
+     -H "Authorization: token ${FORGEJO_TOKEN}" \
+     -H "Content-Type: application/json" \
+     -d "{\"title\": \"${SERVER_NAME}-root\", \"key\": \"${PUB_KEY}\", \"read_only\": false}" > /dev/null
+
+echo "4. Создание приватных репозиториев ${REPO_ETC} и ${REPO_OPT}..."
+for REPO in "$REPO_ETC" "$REPO_OPT"; do
+    curl -s -X POST "${FORGEJO_URL}/api/v1/user/repos" \
+         -H "Authorization: token ${FORGEJO_TOKEN}" \
+         -H "Content-Type: application/json" \
+         -d "{\"name\": \"${REPO}\", \"private\": true, \"auto_init\": false}" > /dev/null
+done
+
+echo "5. Настройка etckeeper (/etc)..."
+cd /etc
+git config user.name "${SERVER_NAME}"
+git config user.email "root@${SERVER_NAME}.local"
+
+# Исключаем чувствительные ключи хоста и хеши паролей
+cat << 'EOF' >> /etc/.gitignore
+#shadow*
+#gshadow*
+#ssh/ssh_host_*_key
+#ssl/private/*
+EOF
+
+git add .gitignore
+git commit -m "Update .gitignore" || true
+git branch -M main
+git remote remove origin 2>/dev/null || true
+git remote add origin "forgejo-home:${FORGEJO_USER}/${REPO_ETC}.git"
+git push -u origin main
+
+if grep -q '^PUSH_REMOTE=' /etc/etckeeper/etckeeper.conf; then
+    sed -i 's/^PUSH_REMOTE=.*/PUSH_REMOTE="origin"/' /etc/etckeeper/etckeeper.conf
+else
+    echo 'PUSH_REMOTE="origin"' >> /etc/etckeeper/etckeeper.conf
+fi
+
+echo "6. Настройка бекапа /opt..."
+mkdir -p /opt
+cd /opt
+if [ ! -d /opt/.git ]; then
+    git init -b main
+fi
+git config user.name "${SERVER_NAME}"
+git config user.email "root@${SERVER_NAME}.local"
+
+cat << 'EOF' > /opt/.gitignore
+*
+!*/
+!.gitignore
+!*.conf
+!*.cfg
+!*.ini
+!*.yaml
+!*.yml
+!*.json
+!*.toml
+!*.xml
+!*.env
+!*.sh
+!docker-compose*
+EOF
+
+git add .
+git commit -m "Initial opt configs for ${SERVER_NAME}" || true
+git remote remove origin 2>/dev/null || true
+git remote add origin "forgejo-home:${FORGEJO_USER}/${REPO_OPT}.git"
+git push -u origin main
+
+echo "7. Добавление задачи в cron для /opt..."
+CRON_JOB="15 * * * * cd /opt && git add . && git diff-index --quiet HEAD || (git commit -m \"Auto-backup opt \$(date +\\\%F_\\\%H:\\\%M)\" && git push origin main) >/dev/null 2>&1"
+(crontab -l 2>/dev/null | grep -v "cd /opt && git add"; echo "$CRON_JOB") | crontab -
+
+echo "Готово! Репозитории ${REPO_ETC} и ${REPO_OPT} созданы и синхронизированы."

@@ -40,6 +40,7 @@ ash -c "$(curl -fsSL https://raw.githubusercontent.com/gWasik/lxc/refs/heads/mai
 
 ### exec on my VDS/PVE
 ```
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/setup-backup.sh)"
 bash -c "$(wget -qLO - https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/update-server.sh)"
 ```
 
