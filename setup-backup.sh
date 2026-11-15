@@ -10,8 +10,10 @@ FORGEJO_TOKEN="u:1:dccfbc09-87ce-40aa-bebe-d8252b8e4b18"             # Токе�
 # ============================================
 
 SERVER_NAME=$(hostname -s)
-REPO_ETC="etc/${SERVER_NAME}"
-REPO_OPT="opt/${SERVER_NAME}"
+HOME_ETC="etc"
+REPO_ETC="${SERVER_NAME}-etc"
+HOME_OPT="opt"
+REPO_OPT="${SERVER_NAME}-opt"
 
 echo "1. Установка зависимостей..."
 apt-get update -qq
@@ -44,13 +46,15 @@ curl -s -X POST "${FORGEJO_URL}/api/v1/user/keys" \
      -H "Content-Type: application/json" \
      -d "{\"title\": \"${SERVER_NAME}-root\", \"key\": \"${PUB_KEY}\", \"read_only\": false}" > /dev/null
 
-echo "4. Создание приватных репозиториев ${REPO_ETC} и ${REPO_OPT}..."
-for REPO in "$REPO_ETC" "$REPO_OPT"; do
-    curl -s -X POST "${FORGEJO_URL}/api/v1/user/repos" \
+echo "4. Создание приватных репозиториев ${HOME_ETC}/${REPO_ETC} и ${HOME_OPT}/${REPO_OPT}..."
+curl -s -X POST "${FORGEJO_URL}/api/v1/orgs/${HOME_ETC}/repos" \
          -H "Authorization: token ${FORGEJO_TOKEN}" \
          -H "Content-Type: application/json" \
-         -d "{\"name\": \"${REPO}\", \"private\": true, \"auto_init\": false}" > /dev/null
-done
+         -d "{\"name\": \"${REPO_ETC}\", \"private\": true, \"auto_init\": false}" > /dev/null
+curl -s -X POST "${FORGEJO_URL}/api/v1/orgs/${HOME_OPT}/repos" \
+         -H "Authorization: token ${FORGEJO_TOKEN}" \
+         -H "Content-Type: application/json" \
+         -d "{\"name\": \"${REPO_OPT}\", \"private\": true, \"auto_init\": false}" > /dev/null
 
 echo "5. Настройка etckeeper (/etc)..."
 cd /etc
@@ -69,7 +73,8 @@ git add .gitignore
 git commit -m "Update .gitignore" || true
 git branch -M main
 git remote remove origin 2>/dev/null || true
-git remote add origin "forgejo-home:${FORGEJO_USER}/${REPO_ETC}.git"
+# ИСПРАВЛЕНО: используем ${HOME_ETC} вместо ${FORGEJO_USER}
+git remote add origin "forgejo-home:${HOME_ETC}/${REPO_ETC}.git"
 git push -u origin main
 
 if grep -q '^PUSH_REMOTE=' /etc/etckeeper/etckeeper.conf; then
@@ -107,11 +112,12 @@ EOF
 git add .
 git commit -m "Initial opt configs for ${SERVER_NAME}" || true
 git remote remove origin 2>/dev/null || true
-git remote add origin "forgejo-home:${FORGEJO_USER}/${REPO_OPT}.git"
+# ИСПРАВЛЕНО: используем ${HOME_OPT} вместо ${FORGEJO_USER}
+git remote add origin "forgejo-home:${HOME_OPT}/${REPO_OPT}.git"
 git push -u origin main
 
 echo "7. Добавление задачи в cron для /opt..."
 CRON_JOB="15 * * * * cd /opt && git add . && git diff-index --quiet HEAD || (git commit -m \"Auto-backup opt \$(date +\\\%F_\\\%H:\\\%M)\" && git push origin main) >/dev/null 2>&1"
 (crontab -l 2>/dev/null | grep -v "cd /opt && git add"; echo "$CRON_JOB") | crontab -
 
-echo "Готово! Репозитории ${REPO_ETC} и ${REPO_OPT} созданы и синхронизированы."
+echo "Готово! Репозитории ${HOME_ETC}/${REPO_ETC} и ${HOME_OPT}/${REPO_OPT} созданы и синхронизированы."
