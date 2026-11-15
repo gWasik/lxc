@@ -6,7 +6,7 @@ FORGEJO_URL="https://forgejo.lan.wasik.ru"   # Адрес веб-интерфе�
 FORGEJO_HOST="forgejo.lan"              # IP или домен Forgejo для SSH
 FORGEJO_SSH_PORT="22"                   # SSH-порт Forgejo
 FORGEJO_USER="awasik"                  # Ваш логин в Forgejo
-FORGEJO_TOKEN="u:1:dccfbc09-87ce-40aa-bebe-d8252b8e4b18"             # Токен, созданный на Шаге 1
+FORGEJO_TOKEN="60827f340ea72d3432dac649e081b50b9212bcd5"             # Токен, созданный на Шаге 1
 # ============================================
 
 SERVER_NAME=$(hostname -s)
