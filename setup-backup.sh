@@ -2,11 +2,11 @@
 set -e
 
 # === НАСТРОЙКИ (ЗАПОЛНИТЕ ПЕРЕД ЗАПУСКОМ) ===
-FORGEJO_URL="http://forgejo.lan:3000"   # Адрес веб-интерфейса Forgejo (без слэша в конце)
-FORGEJO_HOST="forgejo.lan"              # IP или домен Forgejo для SSH
-FORGEJO_SSH_PORT="22"                   # SSH-порт Forgejo
-FORGEJO_USER="awasik"                  # Ваш логин в Forgejo
-FORGEJO_TOKEN="60827f340ea72d3432dac649e081b50b9212bcd5"             # Токен, созданный на Шаге 1
+FORGEJO_URL="http://forgejo.lan:3000"     # Адрес веб-интерфейса Forgejo (без слэша в конце)
+FORGEJO_HOST="forgejo.lan"                # IP или домен Forgejo для SSH
+FORGEJO_SSH_PORT="22"                     # SSH-порт Forgejo
+FORGEJO_USER="awasik"                     # Ваш логин в Forgejo
+FORGEJO_TOKEN="TOKEN_FORGEJO_FOR_REPLACE" # Токен, созданный на Шаге 1
 # ============================================
 
 SERVER_NAME=$(hostname -s)
@@ -15,6 +15,26 @@ REPO_ETC="${SERVER_NAME}"
 HOME_OPT="opt"
 REPO_OPT="${SERVER_NAME}"
 
+echo "0. проверим хост"
+# Получаем IPv4 адрес хоста (берем первый, если их несколько)
+IP=$(getent ahostsv4 "$FORGEJO_HOST" | awk '{print $1; exit}')
+
+# Проверяем, удалось ли вообще разрешить имя
+if [ -z "$IP" ]; then
+    echo "Ошибка: не удалось отрезолвить хост $FORGEJO_HOST" >&2
+    exit 1
+fi
+
+# Проверяем, принадлежит ли IP к локальным диапазонам (RFC 1918 + loopback + link-local):
+# 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16
+if [[ ! "$IP" =~ ^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[0-1])\.) ]]; then
+    echo "Ошибка: $FORGEJO_HOST резолвится во внешний IP ($IP). Остановка." >&2
+    exit 1
+fi
+
+echo "ОК: $FORGEJO_HOST -> $IP (локальный адрес). Продолжаем работу..."
+
+# --- Далее идет основной код вашего скрипта ---
 echo "1. Установка зависимостей..."
 apt-get update -qq
 apt-get install -y -qq git etckeeper curl
