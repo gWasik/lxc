@@ -156,4 +156,7 @@ echo "7. Добавление задачи в cron для /opt..."
 CRON_JOB="15 * * * * cd /opt && git add . && (git diff --cached --quiet || (git commit -m \"Auto-backup opt \$(date +\\\%F_\\\%H:\\\%M)\" && git push origin main)) >/dev/null 2>&1"
 (crontab -l 2>/dev/null | grep -v "cd /opt && git add"; echo "$CRON_JOB") | crontab -
 
+wget -q "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/backup.sh" -O ~/backup.sh
+chmod +x ~/backup.sh
+
 echo "Готово! Репозитории ${HOME_ETC}/${REPO_ETC} и ${HOME_OPT}/${REPO_OPT} созданы и синхронизированы."s

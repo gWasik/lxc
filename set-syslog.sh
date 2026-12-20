@@ -89,15 +89,7 @@ cat <<'EOF' | sudo tee /etc/cloud/cloud.cfg.d/99-disable-resolv-conf.cfg >/dev/n
 manage_resolv_conf: false
 EOF
 
-#resolvconf
-[ -d "/etc/resolvconf" ] || mkdir -p "/etc/resolvconf"
-[ -d "/etc/resolvconf/resolv.conf.d" ] || mkdir -p "/etc/resolvconf/resolv.conf.d"
-sudo "wget" "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/etc/resolvconf/resolv.conf.d/head" "-O" "/etc/resolvconf/resolv.conf.d/head"
-sudo "wget" "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/etc/resolvconf/resolv.conf.d/base" "-O" "/etc/resolvconf/resolv.conf.d/base"
-[ -d "/etc/systemd" ] || mkdir -p "/etc/systemd"
-sudo "wget" "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/etc/systemd/resolved.conf" "-O" "/etc/systemd/resolved.conf"
 # resolvconf & systemd-resolved configs
-
 sudo mkdir -p /etc/resolvconf /etc/systemd/resolved.conf.d
 wget -q "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/etc/resolvconf/resolv.conf.d/head" -O /etc/resolvconf/resolv.conf.d/head
 wget -q "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/etc/resolvconf/resolv.conf.d/base" -O /etc/resolvconf/resolv.conf.d/base
@@ -114,13 +106,11 @@ sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 sudo systemctl enable --now systemd-resolved
 sudo systemctl restart systemd-resolved
 
-[ -d "/etc/wireguard" ] || mkdir -p "/etc/wireguard"
-sudo tee -a /etc/wireguard/wg0.conf <<'EOF'
-PostUp = resolvectl dns %i 10.11.0.1 && resolvectl domain %i 'lan' '~.' '~lan' '~lan.wasik.ru' '~168.192.in-addr.arpa' '~10.in-addr.arpa' && resolvectl dns eth0 1.1.1.1 77.88.8.8 && resolvectl domain eth0 '~wasik.ru' && resolvectl default-route %i yes
-PreDown = resolvectl revert %i && resolvectl revert eth0
-EOF
-
 # Insert PostUp/PreDown inside [Interface] in wg0.conf if not present
+
+#PostUp = resolvectl dns %i 10.11.0.1 && resolvectl domain %i 'lan' '~.' '~lan' '~lan.wasik.ru' '~168.192.in-addr.arpa' '~10.in-addr.arpa' && resolvectl dns eth0 1.1.1.1 77.88.8.8 && resolvectl domain eth0 '~wasik.ru' && resolvectl default-route %i yes
+#PreDown = resolvectl revert %i && resolvectl revert eth0
+
 if [ -f /etc/wireguard/wg0.conf ] && ! grep -q 'resolvectl dns %i 10.11.0.1' /etc/wireguard/wg0.conf; then
   tmp_wg="$(mktemp)"
   awk '
