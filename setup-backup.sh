@@ -126,7 +126,23 @@ cat << 'EOF' > /opt/.gitignore
 !*.xml
 !*.env
 !*.sh
+!*.txt
 !docker-compose*
+
+# AdGuard Home logs & stats
+AdGuardHome/data/querylog.json*
+AdGuardHome/data/stats.db*
+AdGuardHome/data/sessions.db*
+
+# Common logs, caches & DBs
+*.log
+*.sqlite
+*.sqlite3
+__pycache__/
+
+# WGDashboard venv & logs
+wgdashboard/WGDashboard/
+wg/WGDashboard/
 EOF
 
 git add .
@@ -137,7 +153,7 @@ git remote add origin "forgejo-home:${HOME_OPT}/${REPO_OPT}.git"
 git push -u origin main
 
 echo "7. Добавление задачи в cron для /opt..."
-CRON_JOB="15 * * * * cd /opt && git add . && git diff-index --quiet HEAD || (git commit -m \"Auto-backup opt \$(date +\\\%F_\\\%H:\\\%M)\" && git push origin main) >/dev/null 2>&1"
+CRON_JOB="15 * * * * cd /opt && git add . && (git diff --cached --quiet || (git commit -m \"Auto-backup opt \$(date +\\\%F_\\\%H:\\\%M)\" && git push origin main)) >/dev/null 2>&1"
 (crontab -l 2>/dev/null | grep -v "cd /opt && git add"; echo "$CRON_JOB") | crontab -
 
-echo "Готово! Репозитории ${HOME_ETC}/${REPO_ETC} и ${HOME_OPT}/${REPO_OPT} созданы и синхронизированы."
+echo "Готово! Репозитории ${HOME_ETC}/${REPO_ETC} и ${HOME_OPT}/${REPO_OPT} созданы и синхронизированы."s

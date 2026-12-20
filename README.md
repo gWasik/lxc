@@ -79,6 +79,7 @@ sudo sed -i -E 's/^#?ChallengeResponseAuthentication yes/ChallengeResponseAuthen
 sudo systemctl restart ssh
 
 sudo apt update && sudo apt install wireguard wireguard-tools resolvconf -y
+sudo systemctl daemon-reload
 sudo mcedit /etc/wireguard/wg0.conf
 sudo systemctl start wg-quick@wg0
 sudo systemctl status wg-quick@wg0
