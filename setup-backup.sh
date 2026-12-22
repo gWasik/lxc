@@ -112,10 +112,19 @@ fi
 git config user.name "${SERVER_NAME}"
 git config user.email "root@${SERVER_NAME}.local"
 
+
 cat << 'EOF' > /opt/.gitignore
+# ==========================================
+# Default: ignore everything
+# ==========================================
 *
 !*/
+
 !.gitignore
+
+# ==========================================
+# Configuration files
+# ==========================================
 !*.conf
 !*.cfg
 !*.ini
@@ -124,26 +133,109 @@ cat << 'EOF' > /opt/.gitignore
 !*.json
 !*.toml
 !*.xml
+!*.properties
+!*.service
+!*.timer
+!*.socket
+!*.rules
+!*.list
+!*.repo
+!*.sources
+!*.desktop
 !*.env
+!*.pem
+!*.key
+!*.p12
+!*.pfx
+!*.crt
+!*.cer
+!*.der
+!*.kdb
+!*.jks
+!*.pub
+!*.secret
+!*.token
+!*.sql
 !*.sh
+!*.bash
+!*.py
+!*.pl
+!*.rb
+!*.js
+!*.ts
 !*.txt
+!*.md
+!*.rst
+!Dockerfile
+!Makefile
 !docker-compose*
+!compose.*
 
-# AdGuard Home logs & stats
+# ==========================================
+# Logs and temporary files
+# ==========================================
+*.log
+*.log.*
+*.tmp
+*.temp
+*.swp
+*.swo
+*.pid
+*.cache
+*.core
+*.gz
+*.zip
+*.tar
+*.tgz
+*.7z
+
+# ==========================================
+# Runtime databases
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+*.db-*
+*.dump
+
+# ==========================================
+# AdGuard Home runtime data
+# ==========================================
 AdGuardHome/data/querylog.json*
 AdGuardHome/data/stats.db*
 AdGuardHome/data/sessions.db*
 
-# Common logs, caches & DBs
-*.log
-*.sqlite
-*.sqlite3
-__pycache__/
-
-# WGDashboard venv & logs
+# ==========================================
+# WGDashboard runtime
+# ==========================================
 wgdashboard/WGDashboard/
 wg/WGDashboard/
+
+# ==========================================
+# Docker runtime data
+# ==========================================
+*/volumes/
+*/data/
+*/logs/
+*/cache/
+
+# ==========================================
+# Python runtime
+# ==========================================
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# ==========================================
+# Node.js runtime
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+
 EOF
+
 
 git add .
 git commit -m "Initial opt configs for ${SERVER_NAME}" || true
