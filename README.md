@@ -14,7 +14,11 @@ https://patorjk.com/software/taag/#p=display&f=Graffiti&t=PVE1
 
 ## manual
 
+```bash
+sudo apt update && sudo apt upgrade -y && sudo apt autoremove -y
 ```
+
+```bash
 apt update && apt install -y sysstat sysbench
 sysbench cpu --threads=2 --time=60 run & mpstat -P ALL 1 60
 ```
