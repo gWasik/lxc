@@ -234,6 +234,12 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 
+# ==========================================
+# Remnawave GeoIP / GeoSite binary databases
+# ==========================================
+remnawave/geo/*.dat
+remnawave/geo/bak/
+
 EOF
 
 
