@@ -242,7 +242,6 @@ remnawave/geo/bak/
 
 EOF
 
-
 git add .
 git commit -m "Initial opt configs for ${SERVER_NAME}" || true
 git remote remove origin 2>/dev/null || true
@@ -253,6 +252,8 @@ git push -u origin main
 echo "7. Добавление задачи в cron для /opt..."
 CRON_JOB='15 * * * * cd /opt && git add -A && (git diff --cached --quiet || git commit -m "Auto-backup opt $(date +\%F_\%H:\%M)") && git push origin main >> /var/log/opt-git-backup.log 2>&1'
 ( crontab -l 2>/dev/null | grep -vE 'cd /opt && git add (\.|-A)' ; echo "$CRON_JOB" ) | crontab -
+
+cd /opt && git add -A && (git diff --cached --quiet || git commit -m "Auto-backup opt $(date +%F_%H:%M)") && git push origin main >> /var/log/opt-git-backup.log 2>&1
 
 wget -q "https://raw.githubusercontent.com/gWasik/lxc/refs/heads/main/backup.sh" -O ~/backup.sh
 chmod +x ~/backup.sh
